@@ -3,7 +3,7 @@
   let engine = engines.classic;
   const { from, to, promo } = engine;
   const $ = id => document.getElementById(id);
-  const KEYS = { classic: 'super-chess-1', super: 'super-chess-12' };
+  const KEYS = { classic: 'super-chess-1', super: 'super-chess-12b' };
   const TITLE = { classic: 'Звичайна гра', super: 'Супер гра' };
   const TIMES = { classic: [0, 5, 10, 15], super: [0, 10, 20, 30] };
   const LEVEL = { 1: 'легкий', 2: 'середній', 3: 'складний' };
@@ -162,7 +162,7 @@
     game.left[i] = Math.max(0, game.left[i] - dt);
     if (game.left[i]) return;
     // За правилами нічия, якщо в суперника лишився тільки король
-    const alone = !pos.b.some(p => p * -pos.turn > 0 && p * -pos.turn < 6);
+    const alone = !pos.b.some(p => p * -pos.turn > 0 && p * -pos.turn !== 6);
     game.over = alone ? { winner: 0, reason: 'material' } : { winner: -pos.turn, reason: 'time' };
     stopThinking(); pending = null; selected = -1;
     save(); render();
@@ -209,11 +209,11 @@
   };
 
   const player = (el, side, p) => {
-    const WORTH = [0, 1, 3, 3, 5, 9];
+    const WORTH = { 1: 1, 7: 2, 2: 3, 8: 3, 3: 3, 4: 5, 9: 6, 5: 9 };
     const count = (c, k, b = p.b) => b.reduce((n, x) => n + (x === c * k), 0);
     const first = new engine.Position().b;
     let took = '', lead = 0;
-    for (let k = 1; k < 6; k++) {
+    for (const k of [1, 7, 2, 8, 3, 4, 9, 5]) {
       took += pieceSvg(-side * k).repeat(Math.max(0, count(1, k, first) - count(-side, k)));
       lead += WORTH[k] * (count(side, k) - count(-side, k));
     }
@@ -411,6 +411,21 @@
     return `<svg viewBox="0 0 ${N} ${N}" aria-hidden="true">${out}</svg>`;
   };
   for (const v of ['classic', 'super']) $('pic-' + v).innerHTML = mini(v);
+
+  // Схеми ходів нових фігур беруться з самих правил, тож завжди їм відповідають
+  $('newPieces').innerHTML = [7, 8, 9].map(k => {
+    const { Position, square, from, to, off, N, W } = engines.super;
+    const p = new Position(`${Array(N).fill(N).join('/')} w - - 0 1`), mid = square('f6');
+    p.b[mid] = k;
+    const goals = p.gen().filter(m => from(m) === mid).map(to);
+    let out = '';
+    for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) {
+      const s = mid - y * W + x, cx = x + 2.5, cy = y + 2.5;
+      out += `<rect x="${x + 2}" y="${y + 2}" width="1" height="1" fill="var(--${(x + y) & 1 ? 'dark' : 'light'})"/>`;
+      if (goals.includes(s)) out += `<circle cx="${cx}" cy="${cy}" r=".2" stroke="var(--plum)" stroke-width=".09" fill="${p.attacked(s, 1) ? 'var(--plum)' : 'none'}"/>`;
+    }
+    return `<figure><svg viewBox="0 0 5 5" aria-hidden="true">${out}<use class="piece w" href="#p${k}" x="2" y="2" width="1" height="1"/></svg><figcaption>${PIECES[k].title}</figcaption></figure>`;
+  }).join('');
 
   const open = () => {
     playing = true;

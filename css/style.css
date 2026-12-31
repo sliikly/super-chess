@@ -56,9 +56,9 @@ h2{font-size:17px}
 .lift .piece{opacity:.3}
 
 #scroll{position:relative;overflow-x:auto;border-radius:5px}
-#promo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;background:#2b0a22b3;z-index:5}
+#promo{position:absolute;inset:0;display:flex;flex-wrap:wrap;place-content:center;gap:8px;padding:0 8%;background:#2b0a22b3;z-index:5}
 #promo[hidden]{display:none}
-#promo button{width:20%;aspect-ratio:1;padding:4px;background:var(--light)}
+#promo button{width:22%;aspect-ratio:1;padding:4px;background:var(--light)}
 
 aside{display:flex;flex-direction:column;gap:14px;padding-block:8px;max-height:calc(100dvh - 32px)}
 #status{margin:0;font-size:18px;font-weight:600;min-height:54px}
@@ -81,7 +81,11 @@ button:disabled{opacity:.45;cursor:default}
 dialog{width:min(440px,calc(100vw - 32px));border:0;border-radius:16px;padding:24px;background:var(--light);color:var(--plum)}
 dialog::backdrop{background:#2b0a22b3}
 dialog h2{font-size:24px;margin-bottom:16px}
-dialog p{margin:0 0 16px}
+dialog p{margin:0 0 16px;font-size:15px}
+#newPieces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:10px}
+figure{margin:0;text-align:center;font-weight:600;font-size:14px;line-height:1.25}
+figure svg{display:block;width:100%;border:3px solid var(--deep);border-radius:6px;margin-bottom:6px}
+figcaption::first-letter{text-transform:uppercase}
 fieldset{border:0;padding:0;margin:0 0 16px}
 legend{font-weight:600;margin-bottom:6px;padding:0}
 .pick{display:flex;gap:6px}

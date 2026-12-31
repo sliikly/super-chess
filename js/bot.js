@@ -13,7 +13,7 @@ function createBot(engine) {
     3: { depth: 30, ms: 1500, noise: 0 },
   };
   // На великій дошці кінь повільний, а далекобійні фігури сильніші
-  const VALUE = big ? [0, 100, 270, 390, 600, 1150, 0] : [0, 100, 320, 335, 500, 950, 0];
+  const VALUE = big ? [0, 100, 270, 390, 600, 1150, 0, 180, 240, 620] : [0, 100, 320, 335, 500, 950, 0];
   const MATE = 30000, INF = 32000;
   const STOP = { stop: true };
 
@@ -36,17 +36,20 @@ function createBot(engine) {
     (rank, mid) => 8 * mid + (rank === N - 2 ? 15 : 0),
     (rank, mid) => 8 * mid + (rank ? 6 : 0),
     (rank, mid) => -25 * Math.min(rank, 4) - 10 * mid,
+    (rank, mid) => (rank > 1 ? (rank - 1) * (5 + 4 * mid) : 0),
+    (rank, mid) => 35 * mid + 35 * (1 - Math.abs(2 * rank - N) / N) - 30,
+    (rank, mid) => 40 * mid + 40 * (1 - Math.abs(2 * rank - N) / N) - 40,
   ];
   const T = big
     ? FORMULA.map(f => f && Array.from({ length: N * N }, (_, i) => Math.round(f(N - 1 - Math.floor(i / N), 1 - Math.abs(2 * (i % N) - N + 1) / (N - 1)))))
     : SMALL;
   const center = s => (Math.abs((s & FILE) * 2 - N + 1) + Math.abs((s >> SH) * 2 - N + 1)) * 8 / N;
-  const PASS = 3 * (6 / (N - 2)) ** 2, ENDGAME = big ? 2200 : 1400;
+  const PASS = 3 * (6 / (N - 2)) ** 2, ENDGAME = big ? 2400 : 1400;
 
   function evaluate(pos) {
     const b = pos.b;
     let score = 0, force = [0, 0];
-    const bishops = [0, 0], pawns = [new Int8Array(N), new Int8Array(N)];
+    const bishops = [0, 0], elite = [new Int8Array(N), new Int8Array(N)], pawns = [new Int8Array(N), new Int8Array(N)];
     const far = [new Int8Array(N).fill(-1), new Int8Array(N).fill(-1)]; // найдальший пішак на вертикалі
     for (let s = 0; s < S; s++) {
       if (off(s)) { s += W - N - 1; continue; }
@@ -57,6 +60,7 @@ function createBot(engine) {
       const row = p > 0 ? N - 1 - (s >> SH) : s >> SH;
       score += side * (VALUE[k] + T[k][row * N + file]);
       if (k === 1) { pawns[c][file]++; far[c][file] = Math.max(far[c][file], N - 1 - row); }
+      else if (k === 7) elite[c][file]++;
       else force[c] += VALUE[k];
       if (k === 3) bishops[c]++;
     }
@@ -70,9 +74,10 @@ function createBot(engine) {
         // Прохідний: попереду на трьох вертикалях немає чужих пішаків
         let passed = true;
         for (let g = Math.max(0, f - 1); g <= Math.min(N - 1, f + 1); g++) {
-          if (!pawns[e][g]) continue;
+          if (!pawns[e][g] && !elite[e][g]) continue;
           for (let r = far[c][f] + 1; r < N - 1; r++) {
-            if (b[(c ? N - 1 - r : r) * W + g] === -side) passed = false;
+            const x = b[(c ? N - 1 - r : r) * W + g] * -side;
+            if (x === 1 || x === 7) passed = false;
           }
         }
         if (passed) score += side * far[c][f] * far[c][f] * PASS;
@@ -148,7 +153,7 @@ function createBot(engine) {
       }
       if (canNull && !check && depth > 2 && beta < MATE - 200) {
         let heavy = false;
-        for (let s = 0; s < S && !heavy; s++) if (!off(s) && pos.b[s] * pos.turn > 1 && pos.b[s] * pos.turn < 6) heavy = true;
+        for (let s = 0; s < S && !heavy; s++) if (!off(s) && pos.b[s] * pos.turn > 1 && pos.b[s] * pos.turn !== 6 && pos.b[s] * pos.turn !== 7) heavy = true;
         if (heavy) {
           pos.makeNull();
           const v = -walk(depth - 3, -beta, -beta + 1, ply + 1, false);

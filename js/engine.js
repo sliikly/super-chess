@@ -3,6 +3,7 @@
 // Дошка N x N, клітинка = горизонталь * W + вертикаль, a1 = 0. W удвічі більше за степінь двійки,
 // куди вміщається N, тож off() ловить вихід за край без меж циклу; для 8x8 це відома схема 0x88.
 // Фігури: 1 пішак, 2 кінь, 3 слон, 4 тура, 5 ферзь, 6 король; чорні зі знаком мінус.
+// Лише в супер грі: 7 елітний пішак, 8 списоносець, 9 брамець.
 function createEngine(variant = 'classic') {
   // Режими гри. rooks = вертикалі тур для короткої та довгої рокіровки,
   // step = найдовший перший хід пішака, quiet = півходи без взяття до нічиєї.
@@ -10,21 +11,30 @@ function createEngine(variant = 'classic') {
     classic: {
       size: 8, king: 4, rooks: [7, 0], step: 2, quiet: 100,
       start: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+      promos: [5, 4, 3, 2], extra: false,
     },
     super: {
       size: 12, king: 6, rooks: [11, 0], step: 3, quiet: 150,
-      start: 'rnbnbqkbnbnr/pppppppppppp/12/12/12/12/12/12/12/12/PPPPPPPPPPPP/RNBNBQKBNBNR w KQkq - 0 1',
+      start: 'rgsnbqkbnsgr/peeppppppeep/12/12/12/12/12/12/12/12/PEEPPPPPPEEP/RGSNBQKBNSGR w KQkq - 0 1',
+      promos: [5, 9, 4, 3, 8, 2], extra: true,
     },
   };
-  const { size: N, king: KING, rooks: ROOKS, step: STEP, quiet: QUIET, start: START } = VARIANTS[variant];
+  const { size: N, king: KING, rooks: ROOKS, step: STEP, quiet: QUIET, start: START, promos: PROMOS, extra: EXTRA } = VARIANTS[variant];
   const P = N > 8 ? 16 : 8, W = 2 * P, S = W * N, FILE = P - 1, SH = Math.log2(W);
   const OFF = P | (W * P), PAD = (P - N) * (W + 1);
   const off = s => ((s | (s + PAD)) & OFF) !== 0;
-  const LETTERS = '.pnbrqk';
+  const LETTERS = '.pnbrqkesg';
   const KNIGHT = [2 * W + 1, 2 * W - 1, W + 2, W - 2, -2 * W - 1, 1 - 2 * W, -W - 2, 2 - W];
   const DIAG = [W + 1, W - 1, -W - 1, 1 - W];
   const LINE = [W, 1, -W, -1];
   const ALL = [...DIAG, ...LINE];
+  // Списоносець стрибає рівно на 2 клітинки прямо або по діагоналі
+  const SPEAR = ALL.map(d => 2 * d);
+  // Брамець: 1 або 2 клітинки вбік і водночас 1 або 2 вперед чи назад, теж стрибком
+  const GATE = [...DIAG, ...DIAG.map(d => 2 * d), ...KNIGHT];
+  // Елітний пішак: вперед і вперед навскіс ходить та б'є, вбік лише ходить
+  const ELITE = [W - 1, W, W + 1];
+  const STEPS = [null, null, KNIGHT, DIAG, LINE, ALL, ALL, null, SPEAR, GATE];
   const EP = 1, CASTLE = 2, DOUBLE = 3;
 
   // Права на рокіровку: 1 K, 2 Q, 4 k, 8 q
@@ -42,7 +52,7 @@ function createEngine(variant = 'classic') {
     return (t ^ (t >>> 14)) | 0;
   };
   const table = n => Int32Array.from({ length: n }, rnd);
-  const Z1 = table(13 * S), Z2 = table(13 * S);
+  const Z1 = table(19 * S), Z2 = table(19 * S);
   const C1 = table(16), C2 = table(16), E1 = table(S), E2 = table(S);
   const T1 = rnd(), T2 = rnd();
 
@@ -108,7 +118,7 @@ function createEngine(variant = 'classic') {
     }
 
     toggle(p, s) {
-      const i = (p + 6) * S + s;
+      const i = (p + 9) * S + s;
       this.h1 ^= Z1[i]; this.h2 ^= Z2[i];
     }
 
@@ -139,6 +149,14 @@ function createEngine(variant = 'classic') {
         const q = s - d * side;
         if (!off(q) && b[q] === side) return true;
       }
+      if (EXTRA) {
+        for (const d of ELITE) {
+          const q = s - d * side;
+          if (!off(q) && b[q] === 7 * side) return true;
+        }
+        for (const d of SPEAR) if (!off(s + d) && b[s + d] === 8 * side) return true;
+        for (const d of GATE) if (!off(s + d) && b[s + d] === 9 * side) return true;
+      }
       for (let i = 0; i < 8; i++) {
         let q = s + KNIGHT[i];
         if (!off(q) && b[q] === 2 * side) return true;
@@ -164,7 +182,7 @@ function createEngine(variant = 'classic') {
       const out = [], b = this.b, me = this.turn;
       const end = me > 0 ? N - 1 : 0, home = me > 0 ? 1 : N - 2, passed = this.passed();
       const pawn = (f, t, fl) => {
-        if (t >> SH === end) for (let p = 5; p > 1; p--) out.push(pack(f, t, p));
+        if (t >> SH === end) for (const p of PROMOS) out.push(pack(f, t, p));
         else out.push(pack(f, t, 0, fl));
       };
       for (let s = 0; s < S; s++) {
@@ -186,7 +204,16 @@ function createEngine(variant = 'classic') {
           }
           continue;
         }
-        const dirs = p === 2 ? KNIGHT : p === 3 ? DIAG : p === 4 ? LINE : ALL;
+        if (p === 7) {
+          for (const d of ELITE) {
+            const t = s + d * me;
+            if (off(t) || b[t] * me > 0) continue;
+            if (!loud || b[t] || t >> SH === end) pawn(s, t, 0);
+          }
+          if (!loud) for (const t of [s - 1, s + 1]) if (!off(t) && !b[t]) out.push(pack(s, t));
+          continue;
+        }
+        const dirs = STEPS[p];
         const slides = p > 2 && p < 6;
         for (const d of dirs) {
           for (let t = s + d; !off(t); t += d) {
@@ -219,7 +246,7 @@ function createEngine(variant = 'classic') {
       let capSq = t;
       if (fl === EP) do capSq -= W * me; while (!b[capSq]);
       const cap = b[capSq];
-      this.stack.push({ m, cap, capSq, castle: this.castle, ep: this.ep, half: this.half, h1: this.h1, h2: this.h2, key: this.key });
+      this.stack.push({ m, p, cap, capSq, castle: this.castle, ep: this.ep, half: this.half, h1: this.h1, h2: this.h2, key: this.key });
       this.toggleState();
       if (cap) { this.toggle(cap, capSq); b[capSq] = 0; }
       const placed = promo(m) ? promo(m) * me : p;
@@ -233,7 +260,9 @@ function createEngine(variant = 'classic') {
       }
       this.castle &= MASK[f] & MASK[t];
       this.ep = fl === DOUBLE ? f + W * me : -1;
-      this.half = p * me === 1 || cap ? 0 : this.half + 1;
+      // Крок елітного пішака вбік можна повторити назад, тому лічильник він не скидає
+      const forward = p === me || (p === 7 * me && f >> SH !== t >> SH);
+      this.half = forward || cap ? 0 : this.half + 1;
       if (me < 0) this.full++;
       this.turn = -me;
       this.h1 ^= T1; this.h2 ^= T2;
@@ -261,7 +290,7 @@ function createEngine(variant = 'classic') {
       this.castle = u.castle; this.ep = u.ep; this.half = u.half; this.h1 = u.h1; this.h2 = u.h2;
       if (!m) return;
       const f = from(m), t = to(m), fl = flag(m);
-      const p = promo(m) ? me : b[t];
+      const p = u.p;
       b[t] = 0; b[f] = p;
       if (u.cap) b[u.capSq] = u.cap;
       if (p * me === 6) this.kings[me > 0 ? 0 : 1] = f;
@@ -297,8 +326,9 @@ function createEngine(variant = 'classic') {
       for (let s = 0; s < S; s++) {
         if (off(s)) continue;
         const p = Math.abs(this.b[s]);
-        if (p === 1 || p === 4 || p === 5) return false;
-        if (p === 2) knights++;
+        // Брамець сам ставить мат королю в кутку, списоносець ні
+        if (p && ![2, 3, 6, 8].includes(p)) return false;
+        if (p === 2 || p === 8) knights++;
         if (p === 3) ((s >> SH) + s) & 1 ? light++ : dark++;
       }
       return knights ? knights === 1 && !light && !dark : !light || !dark;
@@ -342,7 +372,7 @@ function createEngine(variant = 'classic') {
     }
   }
 
-  return { variant, N, W, S, off, FILE, SH, QUIET, Position, START, LETTERS, name, square, from, to, promo, flag, uci };
+  return { variant, PROMOS, N, W, S, off, FILE, SH, QUIET, Position, START, LETTERS, name, square, from, to, promo, flag, uci };
 }
 
 if (typeof module !== 'undefined') module.exports = createEngine;

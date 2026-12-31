@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Super Chess</title>
-<meta name="claude:search" content="A playable chess game in Ukrainian with a start menu of two modes: classic 8x8 chess and a super game on a 12x12 board with 24 pieces a side. Play a bot with three levels or a friend on the same screen, with clocks, undo, hints and a move list. Raspberry background, cream and coral board. Also: chess, шахи, шахмати, large board chess variant.">
+<meta name="claude:search" content="A playable chess game in Ukrainian with a start menu of two modes: classic 8x8 chess and a super game on a 12x12 board with 24 pieces a side, including three new ones: elite pawn, spearman and gatekeeper. Play a bot with three levels or a friend on the same screen, with clocks, undo, hints and a move list. Raspberry background, cream and coral board. Also: chess, шахи, шахмати, large board chess variant.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;700&family=Unbounded:wght@700&display=swap">
@@ -33,7 +33,7 @@
     <section>
       <div class="pic" id="pic-super"></div>
       <h2>Супер гра</h2>
-      <p>Дошка 12×12, по 24 фігури в кожного.</p>
+      <p>Дошка 12×12 і три нові фігури: елітний пішак, списоносець, брамець.</p>
       <div class="acts">
         <button class="main" data-play="super" aria-label="Грати в супер гру">Грати</button>
         <button data-resume="super" id="resume-super" hidden>Продовжити</button>
@@ -80,7 +80,10 @@
 <dialog id="setup" aria-labelledby="setupTitle">
   <form method="dialog" id="form">
     <h2 id="setupTitle">Нова гра</h2>
-    <p id="rules" hidden>Фігури ходять як у звичайних шахах, але пішак першим ходом може пройти до 3 клітинок.</p>
+    <div id="rules" hidden>
+      <div id="newPieces"></div>
+      <p>Повний кружок: ходить і б’є. Порожній: лише ходить. Списоносець і брамець перестрибують фігури. Звичайний пішак першим ходом проходить до 3 клітинок.</p>
+    </div>
     <fieldset><legend>Суперник</legend><div class="pick" data-name="mode" data-options="bot:Бот,duo:Удвох"></div></fieldset>
     <fieldset class="botOnly"><legend>Рівень бота</legend><div class="pick" data-name="level" data-options="1:Легкий,2:Середній,3:Складний"></div></fieldset>
     <fieldset class="botOnly"><legend>Ваш колір</legend><div class="pick" data-name="side" data-options="w:Білі,b:Чорні,r:Навмання"></div></fieldset>

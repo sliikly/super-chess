@@ -97,7 +97,12 @@ const empty = n => Array(n).fill('12').join('/');
 test('12x12: початкова позиція', () => {
   const p = new big.Position();
   assert.equal(p.fen(), big.START);
-  assert.equal(p.legal().length, 12 * 3 + 4 * 2);
+  // 8 пішаків по 3 ходи, 4 елітні, 2 коні, 2 списоносці, 2 брамці
+  assert.equal(p.legal().length, 8 * 3 + (3 + 2) * 2 + 2 * 2 + 3 * 2 + 4 * 2);
+  for (const [n, k] of [['b2', 7], ['c2', 7], ['j2', 7], ['k2', 7], ['c1', 8], ['j1', 8], ['b1', 9], ['k1', 9]]) {
+    assert.equal(p.b[big.square(n)], k, n);
+    assert.equal(p.b[big.square(n[0] + (13 - n.slice(1)))], -k, n);
+  }
   assert.equal(big.name(big.square('l12')), 'l12');
   assert.equal(p.b.filter(x => x > 0).length, 24);
   assert.equal(p.b.filter(x => x === 6).length, 1);
@@ -140,6 +145,56 @@ test('12x12: перетворення на 12-й горизонталі', () => 
   const p = new big.Position(`12/P10k/${empty(9)}/K11 w - - 0 1`);
   assert.equal(p.san(p.find('a11a12q')), 'a12=Q');
 });
+
+// Клітинки, куди фігура з f6 може стати, коли на дошці крім неї лише чужі пішаки foes
+const reach = (piece, foes = []) => {
+  const p = new big.Position(`${empty(12)} w - - 0 1`);
+  p.kings = [big.square('l1'), big.square('l12')];
+  p.b[big.square('f6')] = piece * 1;
+  if (piece < 0) p.turn = -1;
+  for (const n of foes) p.b[big.square(n)] = piece > 0 ? -1 : 1;
+  return p.gen().filter(m => big.from(m) === big.square('f6')).map(m => big.name(big.to(m))).sort();
+};
+const list = s => s.split(' ').sort();
+
+test('елітний пішак: вперед, навскіс, убік; убік не б\'є', () => {
+  assert.deepEqual(reach(7), list('e7 f7 g7 e6 g6'));
+  assert.deepEqual(reach(-7), list('e5 f5 g5 e6 g6'));
+  assert.deepEqual(reach(7, ['e7', 'f7', 'g7', 'e6', 'g6', 'e5']), list('e7 f7 g7'));
+});
+test('списоносець: рівно 2 клітинки в 8 напрямках, стрибком', () => {
+  const all = list('d8 f8 h8 d6 h6 d4 f4 h4');
+  assert.deepEqual(reach(8), all);
+  assert.deepEqual(reach(8, ['e7', 'f7', 'g7', 'e6', 'g6', 'd8', 'h4']), all);
+});
+test('брамець: 16 клітинок із фото, стрибком', () => {
+  const all = list('d8 e8 g8 h8 d7 e7 g7 h7 d5 e5 g5 h5 d4 e4 g4 h4');
+  assert.deepEqual(reach(9), all);
+  assert.deepEqual(reach(9, ['e7', 'g7', 'd8', 'f7', 'e6']), all);
+});
+test('шах від нових фігур збігається з їхніми ударами', () => {
+  for (const k of [7, 8, 9, -7, -8, -9]) {
+    const p = new big.Position(`${empty(12)} w - - 0 1`);
+    p.b[big.square('f6')] = k;
+    const hits = [];
+    for (let s = 0; s < big.S; s++) if (!big.off(s) && p.attacked(s, Math.sign(k))) hits.push(big.name(s));
+    const sideways = Math.abs(k) === 7 ? ['e6', 'g6'] : [];
+    assert.deepEqual(hits.sort(), reach(k).filter(n => !sideways.includes(n)));
+  }
+});
+test('елітний пішак перетворюється, відкат повертає саме його', () => {
+  const fen = `12/1E9k/${empty(9)}/K11 w - - 0 1`;
+  const p = new big.Position(fen);
+  assert.deepEqual(p.legal().filter(m => big.name(big.to(m)) === 'c12').map(m => big.promo(m)), big.PROMOS);
+  assert.equal(p.san(p.find('b11b12g')), 'Eb12=G');
+  p.play('b11c12q');
+  p.unmake();
+  assert.equal(p.fen(), fen);
+});
+test('брамець сам ставить мат у кутку', () => {
+  assert.deepEqual(new big.Position(`11K/${empty(8)}/2G9/12/k11 b - - 0 1`).result(), { winner: 1, reason: 'mate' });
+});
+
 test('випадкові партії: відкат, хеш і FEN узгоджені', () => {
   let seed = 7;
   const rnd = n => (seed = (seed * 48271) % 2147483647) % n;
