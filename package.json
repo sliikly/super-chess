@@ -1,0 +1,7 @@
+{
+  "name": "super-chess",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Super Chess: шахова гра в браузері",
+  "scripts": { "test": "node --test tests/*.test.js" }
+}

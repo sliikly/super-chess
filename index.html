@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Super Chess</title>
+<meta name="claude:search" content="A playable classic chess game in Ukrainian. Play against a bot with three levels or with a friend on the same screen, with optional clocks, undo, hints and a move list. Raspberry background, cream and coral board, hand-drawn ivory and plum pieces. Also: chess, шахи, шахмати, board game.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;700&family=Unbounded:wght@700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<svg class="defs" aria-hidden="true">
+  <defs>
+    <clipPath id="shade"><path d="M27 0h21v48H24c4-14 5-30 3-48z"/></clipPath>
+  </defs>
+  <g id="sprites"></g>
+</svg>
+<svg class="giant" viewBox="0 0 48 48" aria-hidden="true"><use href="#p2"/></svg>
+
+<main>
+  <section class="table" aria-label="Шахівниця">
+    <div class="player" id="top"></div>
+    <div class="frame">
+      <div id="board" role="group" aria-label="Дошка, керування стрілками та Enter"></div>
+      <div id="promo" role="group" aria-label="Оберіть фігуру для перетворення" hidden></div>
+    </div>
+    <div class="player" id="bottom"></div>
+  </section>
+
+  <aside>
+    <h1>Super Chess</h1>
+    <p id="status" role="status"></p>
+    <button id="new" class="main">Нова гра</button>
+    <div class="row">
+      <button id="undo">Назад</button>
+      <button id="hint">Підказка</button>
+      <button id="flip">Повернути</button>
+      <button id="resign">Здатися</button>
+    </div>
+    <div class="log">
+      <div class="nav">
+        <h2>Ходи</h2>
+        <button id="prev" aria-label="Попередня позиція">‹</button>
+        <button id="next" aria-label="Наступна позиція">›</button>
+      </div>
+      <ol id="moves" tabindex="0" aria-label="Список ходів"></ol>
+      <button id="copy">Копіювати партію</button>
+    </div>
+  </aside>
+</main>
+
+<dialog id="setup" aria-labelledby="setupTitle">
+  <form method="dialog" id="form">
+    <h2 id="setupTitle">Нова гра</h2>
+    <fieldset><legend>Суперник</legend><div class="pick" data-name="mode" data-options="bot:Бот,duo:Удвох"></div></fieldset>
+    <fieldset class="botOnly"><legend>Рівень бота</legend><div class="pick" data-name="level" data-options="1:Легкий,2:Середній,3:Складний"></div></fieldset>
+    <fieldset class="botOnly"><legend>Ваш колір</legend><div class="pick" data-name="side" data-options="w:Білі,b:Чорні,r:Навмання"></div></fieldset>
+    <fieldset><legend>Хвилин кожному</legend><div class="pick" data-name="time" data-options="0:Без часу,5:5,10:10,15:15"></div></fieldset>
+    <div class="row">
+      <button type="button" id="cancel">Скасувати</button>
+      <button type="submit" class="main">Почати</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="js/engine.js"></script>
+<script src="js/bot.js"></script>
+<script src="js/pieces.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
