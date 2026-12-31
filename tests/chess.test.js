@@ -89,50 +89,56 @@ test('складний бот перемагає легкого', () => {
   assert.equal(p.result()?.winner, 1);
 });
 
-// --- Супер гра 16x16 ---
+// --- Супер гра 12x12 ---
 const big = require('../js/engine.js')('super');
 const bigBot = require('../js/bot.js')(big);
-const empty = n => Array(n).fill('16').join('/');
+const empty = n => Array(n).fill('12').join('/');
 
-test('16x16: початкова позиція', () => {
+test('12x12: початкова позиція', () => {
   const p = new big.Position();
   assert.equal(p.fen(), big.START);
-  assert.equal(p.legal().length, 16 * 4 + 4 * 2);
-  assert.equal(big.name(big.square('p16')), 'p16');
-  // Розстановка дзеркальна, у кожного по 32 фігури та один король
-  assert.equal(p.b.filter(x => x > 0).length, 32);
+  assert.equal(p.legal().length, 12 * 3 + 4 * 2);
+  assert.equal(big.name(big.square('l12')), 'l12');
+  assert.equal(p.b.filter(x => x > 0).length, 24);
   assert.equal(p.b.filter(x => x === 6).length, 1);
 });
-test('16x16: взяття на проході будь-де на шляху пішака', () => {
-  // Чорний пішак g15 проходить g14, g13, g12 і стає на g11
-  for (const [rank, target] of [[13, 'g14'], [12, 'g13'], [11, 'g12']]) {
-    const rows = Array(16).fill('16');
-    rows[0] = '15k'; rows[1] = '6p9'; rows[16 - rank] = '5P10'; rows[15] = 'K15';
+test('12x12: ходи не виходять за край', () => {
+  // Ферзь і кінь у кожному куті: кількість ходів рахується вручну
+  for (const [rows, q] of [[`Q11/${empty(11)}`, 33], [`11Q/${empty(11)}`, 33], [`${empty(11)}/Q11`, 33], [`${empty(11)}/11Q`, 33],
+    [`N11/${empty(11)}`, 2], [`11N/${empty(11)}`, 2], [`${empty(11)}/N11`, 2], [`${empty(11)}/11N`, 2]]) {
+    assert.equal(new big.Position(rows + ' w - - 0 1').gen().length, q, rows);
+  }
+});
+test('12x12: взяття на проході будь-де на шляху пішака', () => {
+  // Чорний пішак g11 проходить g10, g9 і стає на g8
+  for (const [rank, target] of [[9, 'g10'], [8, 'g9']]) {
+    const rows = Array(12).fill('12');
+    rows[0] = '11k'; rows[1] = '6p5'; rows[12 - rank] = '5P6'; rows[11] = 'K11';
     const p = new big.Position(rows.join('/') + ' b - - 0 1');
     const before = p.fen();
-    assert.ok(p.play('g15g11'));
+    assert.ok(p.play('g11g8'));
     assert.ok(p.play('f' + rank + target), target);
-    assert.equal(p.b[big.square('g11')], 0);
+    assert.equal(p.b[big.square('g8')], 0);
     assert.equal(p.key, new big.Position(p.fen()).key);
     p.unmake(); p.unmake();
     assert.equal(p.fen(), before);
   }
 });
-test('16x16: рокіровка в обидва боки', () => {
-  const fen = `3r4k3r3/${empty(14)}/3R4K3R3 w KQkq - 0 1`;
+test('12x12: рокіровка в обидва боки', () => {
+  const fen = `r5k4r/${empty(10)}/R5K4R w KQkq - 0 1`;
   const p = new big.Position(fen);
-  assert.equal(p.san(p.find('i1k1')), 'O-O');
-  p.play('i1k1');
-  assert.equal(p.b[big.square('j1')], 4);
-  p.play('i16g16');
-  assert.equal(p.b[big.square('h16')], -4);
+  assert.equal(p.san(p.find('g1i1')), 'O-O');
+  p.play('g1i1');
+  assert.equal(p.b[big.square('h1')], 4);
+  p.play('g12e12');
+  assert.equal(p.b[big.square('f12')], -4);
   assert.equal(p.castle, 0);
   p.unmake(); p.unmake();
   assert.equal(p.fen(), fen);
 });
-test('16x16: перетворення на 16-й горизонталі', () => {
-  const p = new big.Position(`16/P14k/${empty(13)}/K15 w - - 0 1`);
-  assert.equal(p.san(p.find('a15a16q')), 'a16=Q');
+test('12x12: перетворення на 12-й горизонталі', () => {
+  const p = new big.Position(`12/P10k/${empty(9)}/K11 w - - 0 1`);
+  assert.equal(p.san(p.find('a11a12q')), 'a12=Q');
 });
 test('випадкові партії: відкат, хеш і FEN узгоджені', () => {
   let seed = 7;
@@ -151,7 +157,7 @@ test('випадкові партії: відкат, хеш і FEN узгодж�
     while (fens.length) { p.unmake(); assert.equal(p.fen(), fens.pop()); }
   }
 });
-test('16x16: складний бот перемагає легкого', () => {
+test('12x12: складний бот перемагає легкого', () => {
   const moves = [], p = new big.Position();
   while (!p.result() && moves.length < 400) {
     const r = bigBot.think(moves, p.turn > 0 ? 3 : 1, 60);

@@ -93,7 +93,7 @@ legend{font-weight:600;margin-bottom:6px;padding:0}
 dialog .row button:not(.main){background:#efc6b8;color:var(--plum)}
 form:has([value=duo]:checked) .botOnly{display:none}
 
-/* 256 клітинок: дрібніші позначки, а в неширокому вікні дошка займає всю ширину */
+/* 144 клітинки: дрібніші позначки, а в неширокому вікні дошка займає всю ширину */
 .super .sq i{font-size:clamp(8px,.8vw,10px)}
 .super .sq .r{left:2px;top:2px}.super .sq .f{right:2px;bottom:2px}
 .super .sq.go.hit::after{border-width:3px}
@@ -101,7 +101,7 @@ form:has([value=duo]:checked) .botOnly{display:none}
 .super .took .piece{width:18px;height:18px;margin-right:-10px}
 @media(max-width:940px){
   .super #game:not([hidden]){grid-template-columns:minmax(0,1fr)}
-  .super .table{max-width:max(560px,calc(100dvh - 162px));margin:auto}
+  .super .table{max-width:max(440px,calc(100dvh - 162px));margin:auto}
   .super aside{max-height:none}
   .super #status{min-height:0}
   .super .log{max-height:340px}
@@ -112,7 +112,7 @@ form:has([value=duo]:checked) .botOnly{display:none}
   .modes section{display:grid;grid-template-columns:120px 1fr;column-gap:18px;align-items:start}
   .modes .pic{grid-row:1/4;border-width:4px;box-shadow:0 8px 0 #3a0720}
   .modes h2{margin:0 0 4px}
-  .super #board{width:576px}
+  .super #board{width:432px}
   #game:not([hidden]){grid-template-columns:minmax(0,1fr);padding-inline:16px;gap:20px}
   .table,.super .table{max-width:none}
   aside{max-height:none}

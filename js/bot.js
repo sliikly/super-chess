@@ -1,12 +1,12 @@
 // Бот: альфа-бета пошук з ітеративним поглибленням.
 // Рівні налаштовуються тут: depth = глибина, ms = ліміт часу, noise = випадковість у сотих пішака.
 function createBot(engine) {
-  const { from, to, promo, uci, N, W, S, OFF, FILE, SH, QUIET } = engine;
+  const { from, to, promo, uci, N, W, S, off, FILE, SH, QUIET } = engine;
   const big = N > 8;
   const LEVELS = big ? {
     1: { depth: 1, ms: 400, noise: 140 },
     2: { depth: 3, ms: 1200, noise: 30 },
-    3: { depth: 30, ms: 2500, noise: 0 },
+    3: { depth: 30, ms: 2000, noise: 0 },
   } : {
     1: { depth: 1, ms: 300, noise: 140 },
     2: { depth: 3, ms: 900, noise: 30 },
@@ -27,7 +27,7 @@ function createBot(engine) {
     [-20,-10,-10,-5,-5,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,5,5,5,0,-10, -5,0,5,5,5,5,0,-5, 0,0,5,5,5,5,0,-5, -10,5,5,5,5,5,0,-10, -10,0,5,0,0,0,0,-10, -20,-10,-10,-5,-5,-10,-10,-20],
     [-30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -20,-30,-30,-40,-40,-30,-30,-20, -10,-20,-20,-20,-20,-20,-20,-10, 20,20,0,0,0,0,20,20, 20,30,10,0,0,10,30,20],
   ];
-  // Для 16x16 таблиці рахуються за формулою: rank від свого краю, mid = близькість до центру 0..1
+  // Для великої дошки таблиці рахуються за формулою: rank від свого краю, mid = близькість до центру 0..1
   const FORMULA = [
     null,
     (rank, mid) => (rank > 1 ? (rank - 1) * (2 + 5 * mid) : 0),
@@ -41,7 +41,7 @@ function createBot(engine) {
     ? FORMULA.map(f => f && Array.from({ length: N * N }, (_, i) => Math.round(f(N - 1 - Math.floor(i / N), 1 - Math.abs(2 * (i % N) - N + 1) / (N - 1)))))
     : SMALL;
   const center = s => (Math.abs((s & FILE) * 2 - N + 1) + Math.abs((s >> SH) * 2 - N + 1)) * 8 / N;
-  const PASS = 3 * (6 / (N - 2)) ** 2, ENDGAME = big ? 2400 : 1400;
+  const PASS = 3 * (6 / (N - 2)) ** 2, ENDGAME = big ? 2200 : 1400;
 
   function evaluate(pos) {
     const b = pos.b;
@@ -49,7 +49,7 @@ function createBot(engine) {
     const bishops = [0, 0], pawns = [new Int8Array(N), new Int8Array(N)];
     const far = [new Int8Array(N).fill(-1), new Int8Array(N).fill(-1)]; // найдальший пішак на вертикалі
     for (let s = 0; s < S; s++) {
-      if (s & OFF) { s += N - 1; continue; }
+      if (off(s)) { s += W - N - 1; continue; }
       const p = b[s];
       if (!p) continue;
       const side = p > 0 ? 1 : -1, c = p > 0 ? 0 : 1, k = p * side, file = s & FILE;
@@ -148,7 +148,7 @@ function createBot(engine) {
       }
       if (canNull && !check && depth > 2 && beta < MATE - 200) {
         let heavy = false;
-        for (let s = 0; s < S && !heavy; s++) if (!(s & OFF) && pos.b[s] * pos.turn > 1 && pos.b[s] * pos.turn < 6) heavy = true;
+        for (let s = 0; s < S && !heavy; s++) if (!off(s) && pos.b[s] * pos.turn > 1 && pos.b[s] * pos.turn < 6) heavy = true;
         if (heavy) {
           pos.makeNull();
           const v = -walk(depth - 3, -beta, -beta + 1, ply + 1, false);

@@ -3,9 +3,9 @@
   let engine = engines.classic;
   const { from, to, promo } = engine;
   const $ = id => document.getElementById(id);
-  const KEYS = { classic: 'super-chess-1', super: 'super-chess-16' };
+  const KEYS = { classic: 'super-chess-1', super: 'super-chess-12' };
   const TITLE = { classic: 'Звичайна гра', super: 'Супер гра' };
-  const TIMES = { classic: [0, 5, 10, 15], super: [0, 15, 30, 60] };
+  const TIMES = { classic: [0, 5, 10, 15], super: [0, 10, 20, 30] };
   const LEVEL = { 1: 'легкий', 2: 'середній', 3: 'складний' };
   const REASON = {
     mate: 'мат', stalemate: 'пат', material: 'замало фігур для мату', repetition: 'позиція повторилась тричі',
@@ -227,7 +227,7 @@
     const p = shown(), live = view === null, free = canMove();
     const ply = live ? game.moves.length : view;
     const lastMove = ply ? game.moves[ply - 1] : null;
-    const marks = lastMove ? lastMove.match(/[a-p]\d+/g).map(square) : [];
+    const marks = lastMove ? lastMove.match(/[a-l]\d+/g).map(square) : [];
     const goals = new Set(live ? targets(selected).map(to) : []);
     const inCheck = p.inCheck() ? p.kings[p.turn > 0 ? 0 : 1] : -1;
     const focused = board.contains(document.activeElement);
@@ -352,7 +352,7 @@
     if (!step) return;
     e.preventDefault();
     const next = cursor + (flipped ? -step : step);
-    if (next & engine.OFF) return;
+    if (engine.off(next)) return;
     cell(cursor).tabIndex = -1;
     cursor = next;
     cell(cursor).tabIndex = 0;
@@ -392,7 +392,7 @@
     const score = !game.over ? '*' : w > 0 ? '1-0' : w < 0 ? '0-1' : '1/2-1/2';
     const text = sans.map((s, i) => (i % 2 ? '' : i / 2 + 1 + '. ') + s).join(' ');
     let ok = true;
-    try { await navigator.clipboard.writeText(`[Event "Super Chess"]\n${game.variant === 'super' ? '[Variant "Super Chess 16x16"]\n' : ''}[Result "${score}"]\n\n${text} ${score}`); } catch { ok = false; }
+    try { await navigator.clipboard.writeText(`[Event "Super Chess"]\n${game.variant === 'super' ? '[Variant "Super Chess 12x12"]\n' : ''}[Result "${score}"]\n\n${text} ${score}`); } catch { ok = false; }
     $('copy').textContent = ok ? 'Скопійовано' : 'Браузер не дозволив';
     setTimeout(() => { $('copy').textContent = 'Копіювати партію'; }, 1600);
   };
@@ -419,7 +419,7 @@
     $('game').hidden = false;
     scrollTo(0, 0);
     render();
-    // Дошка 16x16 на телефоні відкривається на королях, а не на краю
+    // Велика дошка на телефоні відкривається на королях, а не на краю
     follow(pos.kings[flipped ? 1 : 0]);
     playBot();
   };

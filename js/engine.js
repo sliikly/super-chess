@@ -1,7 +1,7 @@
 // Правила шахів. Жодної залежності від інтерфейсу: цей файл працює в браузері,
 // у воркері бота та в Node (тести).
-// Дошка N x N, клітинка = горизонталь * 2N + вертикаль, a1 = 0. Зайвий біт у кожній
-// координаті (маска OFF) одразу показує вихід за край; для 8x8 це відома схема 0x88.
+// Дошка N x N, клітинка = горизонталь * W + вертикаль, a1 = 0. W удвічі більше за степінь двійки,
+// куди вміщається N, тож off() ловить вихід за край без меж циклу; для 8x8 це відома схема 0x88.
 // Фігури: 1 пішак, 2 кінь, 3 слон, 4 тура, 5 ферзь, 6 король; чорні зі знаком мінус.
 function createEngine(variant = 'classic') {
   // Режими гри. rooks = вертикалі тур для короткої та довгої рокіровки,
@@ -12,12 +12,14 @@ function createEngine(variant = 'classic') {
       start: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
     },
     super: {
-      size: 16, king: 8, rooks: [12, 3], step: 4, quiet: 200,
-      start: 'rnbrnbqqkqbnrbnr/pppppppppppppppp/16/16/16/16/16/16/16/16/16/16/16/16/PPPPPPPPPPPPPPPP/RNBRNBQQKQBNRBNR w KQkq - 0 1',
+      size: 12, king: 6, rooks: [11, 0], step: 3, quiet: 150,
+      start: 'rnbnbqkbnbnr/pppppppppppp/12/12/12/12/12/12/12/12/PPPPPPPPPPPP/RNBNBQKBNBNR w KQkq - 0 1',
     },
   };
   const { size: N, king: KING, rooks: ROOKS, step: STEP, quiet: QUIET, start: START } = VARIANTS[variant];
-  const W = 2 * N, S = W * N, OFF = N | S, FILE = N - 1, SH = Math.log2(W);
+  const P = N > 8 ? 16 : 8, W = 2 * P, S = W * N, FILE = P - 1, SH = Math.log2(W);
+  const OFF = P | (W * P), PAD = (P - N) * (W + 1);
+  const off = s => ((s | (s + PAD)) & OFF) !== 0;
   const LETTERS = '.pnbrqk';
   const KNIGHT = [2 * W + 1, 2 * W - 1, W + 2, W - 2, -2 * W - 1, 1 - 2 * W, -W - 2, 2 - W];
   const DIAG = [W + 1, W - 1, -W - 1, 1 - W];
@@ -44,7 +46,7 @@ function createEngine(variant = 'classic') {
   const C1 = table(16), C2 = table(16), E1 = table(S), E2 = table(S);
   const T1 = rnd(), T2 = rnd();
 
-  const name = s => 'abcdefghijklmnop'[s & FILE] + ((s >> SH) + 1);
+  const name = s => 'abcdefghijkl'[s & FILE] + ((s >> SH) + 1);
   const square = n => (n.slice(1) - 1) * W + n.charCodeAt(0) - 97;
   // Хід в одному числі: звідки 10 біт, куди 10 біт, перетворення 4 біти, вид ходу
   const pack = (f, t, p = 0, fl = 0) => f | (t << 10) | (p << 20) | (fl << 24);
@@ -82,7 +84,7 @@ function createEngine(variant = 'classic') {
       this.full = +full || 1;
       this.stack = [];
       this.h1 = this.h2 = 0;
-      for (let s = 0; s < S; s++) if (!(s & OFF) && this.b[s]) this.toggle(this.b[s], s);
+      for (let s = 0; s < S; s++) if (!off(s) && this.b[s]) this.toggle(this.b[s], s);
       if (this.turn < 0) { this.h1 ^= T1; this.h2 ^= T2; }
       this.toggleState();
       return this;
@@ -114,7 +116,7 @@ function createEngine(variant = 'classic') {
     // ep = перша з них, решта тягнеться до самого пішака
     passed() {
       const out = [];
-      if (this.ep >= 0) for (let s = this.ep; !(s & OFF) && !this.b[s]; s -= W * this.turn) out.push(s);
+      if (this.ep >= 0) for (let s = this.ep; !off(s) && !this.b[s]; s -= W * this.turn) out.push(s);
       return out;
     }
 
@@ -124,7 +126,7 @@ function createEngine(variant = 'classic') {
       if (this.ep < 0) return;
       const can = this.passed().some(t => [-1, 1].some(d => {
         const s = t - W * this.turn + d;
-        return !(s & OFF) && this.b[s] === this.turn;
+        return !off(s) && this.b[s] === this.turn;
       }));
       if (can) { this.h1 ^= E1[this.ep]; this.h2 ^= E2[this.ep]; }
     }
@@ -135,15 +137,15 @@ function createEngine(variant = 'classic') {
       const b = this.b;
       for (const d of [W - 1, W + 1]) {
         const q = s - d * side;
-        if (!(q & OFF) && b[q] === side) return true;
+        if (!off(q) && b[q] === side) return true;
       }
       for (let i = 0; i < 8; i++) {
         let q = s + KNIGHT[i];
-        if (!(q & OFF) && b[q] === 2 * side) return true;
+        if (!off(q) && b[q] === 2 * side) return true;
         const d = ALL[i], slider = i < 4 ? 3 : 4;
         q = s + d;
-        if (!(q & OFF) && b[q] === 6 * side) return true;
-        while (!(q & OFF)) {
+        if (!off(q) && b[q] === 6 * side) return true;
+        while (!off(q)) {
           const p = b[q] * side;
           if (b[q]) {
             if (p === slider || p === 5) return true;
@@ -166,19 +168,19 @@ function createEngine(variant = 'classic') {
         else out.push(pack(f, t, 0, fl));
       };
       for (let s = 0; s < S; s++) {
-        if (s & OFF) { s += N - 1; continue; }
+        if (off(s)) { s += W - N - 1; continue; }
         const p = b[s] * me;
         if (p <= 0) continue;
         if (p === 1) {
           const one = s + W * me;
-          if (!(one & OFF) && !b[one]) {
+          if (!off(one) && !b[one]) {
             if (!loud || one >> SH === end) pawn(s, one, 0);
             if (!loud && s >> SH === home) {
               for (let k = 2, t = one + W * me; k <= STEP && !b[t]; k++, t += W * me) pawn(s, t, DOUBLE);
             }
           }
           for (const t of [one - 1, one + 1]) {
-            if (t & OFF) continue;
+            if (off(t)) continue;
             if (b[t] * me < 0) pawn(s, t, 0);
             else if (passed.length && passed.includes(t)) pawn(s, t, EP);
           }
@@ -187,7 +189,7 @@ function createEngine(variant = 'classic') {
         const dirs = p === 2 ? KNIGHT : p === 3 ? DIAG : p === 4 ? LINE : ALL;
         const slides = p > 2 && p < 6;
         for (const d of dirs) {
-          for (let t = s + d; !(t & OFF); t += d) {
+          for (let t = s + d; !off(t); t += d) {
             const v = b[t] * me;
             if (v > 0) break;
             if (v < 0 || !loud) out.push(pack(s, t));
@@ -293,7 +295,7 @@ function createEngine(variant = 'classic') {
     deadDraw() {
       let knights = 0, light = 0, dark = 0;
       for (let s = 0; s < S; s++) {
-        if (s & OFF) continue;
+        if (off(s)) continue;
         const p = Math.abs(this.b[s]);
         if (p === 1 || p === 4 || p === 5) return false;
         if (p === 2) knights++;
@@ -340,7 +342,7 @@ function createEngine(variant = 'classic') {
     }
   }
 
-  return { variant, N, W, S, OFF, FILE, SH, QUIET, Position, START, LETTERS, name, square, from, to, promo, flag, uci };
+  return { variant, N, W, S, off, FILE, SH, QUIET, Position, START, LETTERS, name, square, from, to, promo, flag, uci };
 }
 
 if (typeof module !== 'undefined') module.exports = createEngine;
