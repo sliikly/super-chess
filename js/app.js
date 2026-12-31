@@ -106,7 +106,6 @@
     save();
     render();
     if (slide) animate(from(m), to(m));
-    follow(to(m));
     playBot();
   };
 
@@ -196,7 +195,7 @@
   const cell = s => board.querySelector(`[data-s="${s}"]`);
 
   const statusText = () => {
-    if (view !== null) return 'Перегляд партії. Натисніть на дошку, щоб повернутися.';
+    if (view !== null) return 'Перегляд партії. Натисніть на дошку, щоб вийти.';
     if (game.over) {
       const { winner, reason } = game.over;
       const why = REASON[reason];
@@ -283,9 +282,10 @@
     $('moves').innerHTML = rows || '<p>Білі починають.</p>';
     const cur = $('moves').querySelector('[aria-current]');
     if (cur) {
-      const list = $('moves');
-      const y = cur.getBoundingClientRect().top - list.getBoundingClientRect().top;
-      if (y < 0 || y > list.clientHeight - 40) list.scrollTop += y - list.clientHeight + 50;
+      // На телефоні список ходів іде рядком, на комп'ютері стовпцем
+      const list = $('moves'), a = cur.getBoundingClientRect(), b = list.getBoundingClientRect();
+      if (a.top < b.top || a.bottom > b.bottom) list.scrollTop += a.bottom - b.bottom + 10;
+      if (a.left < b.left || a.right > b.right) list.scrollLeft += a.right - b.right + 10;
     }
 
     const own = game.mode === 'bot' && game.side === 'b' ? 2 : 1;
@@ -295,14 +295,6 @@
     $('prev').disabled = !ply;
     $('next').disabled = live;
     $('copy').disabled = !game.moves.length;
-  };
-
-  // На вузькому екрані велика дошка гортається вбік: показуємо місце останнього ходу
-  const follow = s => {
-    const box = $('scroll'), el = cell(s);
-    if (box.scrollWidth <= box.clientWidth) return;
-    const x = el.offsetLeft - box.scrollLeft;
-    if (x < 0 || x > box.clientWidth - el.offsetWidth) box.scrollTo({ left: el.offsetLeft - box.clientWidth / 2, behavior: calm.matches ? 'auto' : 'smooth' });
   };
 
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -412,8 +404,8 @@
     const text = sans.map((s, i) => (i % 2 ? '' : i / 2 + 1 + '. ') + s).join(' ');
     let ok = true;
     try { await navigator.clipboard.writeText(`[Event "Super Chess"]\n${game.variant === 'super' ? '[Variant "Super Chess 12x12"]\n' : ''}[Result "${score}"]\n\n${text} ${score}`); } catch { ok = false; }
-    $('copy').textContent = ok ? 'Скопійовано' : 'Браузер не дозволив';
-    setTimeout(() => { $('copy').textContent = 'Копіювати партію'; }, 1600);
+    $('copy').textContent = ok ? 'Готово' : 'Не вдалося';
+    setTimeout(() => { $('copy').textContent = 'Копіювати'; }, 1600);
   };
 
   // --- Меню ---
@@ -453,8 +445,6 @@
     $('game').hidden = false;
     scrollTo(0, 0);
     render();
-    // Велика дошка на телефоні відкривається на королях, а не на краю
-    follow(pos.kings[flipped ? 1 : 0]);
     playBot();
   };
   // Поки відкрито меню, партія на паузі разом із годинником

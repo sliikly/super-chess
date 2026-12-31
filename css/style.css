@@ -33,7 +33,7 @@ h2{font-size:17px}
 .player.on time{background:var(--sky);color:var(--plum)}
 
 .frame{position:relative;border:8px solid var(--deep);border-radius:12px;background:var(--deep);box-shadow:0 14px 0 #3a0720}
-#board{display:grid;grid-template-columns:repeat(var(--n,8),minmax(0,1fr));border-radius:5px;overflow:hidden;user-select:none;-webkit-user-select:none}
+#board{display:grid;background:var(--dark);grid-template-columns:repeat(var(--n,8),minmax(0,1fr));border-radius:5px;overflow:hidden;user-select:none;-webkit-user-select:none}
 .sq{position:relative;aspect-ratio:1;border:0;padding:0;margin:0;border-radius:0;min-height:0;background:var(--light);color:#8d2f35;cursor:default;-webkit-tap-highlight-color:transparent}
 .sq.dk{background:var(--dark);color:#fff}
 .sq.mine{cursor:grab;touch-action:none}
@@ -59,7 +59,6 @@ h2{font-size:17px}
 .ghost{position:fixed;z-index:20;margin:0;filter:none}
 .lift .piece{opacity:.3}
 
-#scroll{position:relative;overflow-x:auto;border-radius:5px}
 #promo{position:absolute;inset:0;display:flex;flex-wrap:wrap;place-content:center;gap:8px;padding:0 8%;background:#2b0a22b3;z-index:5}
 #promo[hidden]{display:none}
 #promo button{width:22%;aspect-ratio:1;padding:4px;background:var(--light)}
@@ -107,7 +106,7 @@ form:has([value=duo]:checked) .botOnly{display:none}
 .super .sq.go.hit::after,.super .sq.go.hit.foe::after{border-width:3px}
 .super .sq.tip::before{box-shadow:inset 0 0 0 3px #0f8fb0}
 .super .took .piece{width:18px;height:18px;margin-right:-10px}
-@media(max-width:940px){
+@media(min-width:641px) and (min-height:501px) and (max-width:940px){
   .super #game:not([hidden]){grid-template-columns:minmax(0,1fr)}
   .super .table{max-width:max(440px,calc(100dvh - 162px));margin:auto}
   .super aside{max-height:none}
@@ -115,15 +114,70 @@ form:has([value=duo]:checked) .botOnly{display:none}
   .super .log{max-height:340px}
 }
 
-@media(max-width:640px){
-  .modes{grid-template-columns:1fr}
-  .modes section{display:grid;grid-template-columns:120px 1fr;column-gap:18px;align-items:start}
-  .modes .pic{grid-row:1/4;border-width:4px;box-shadow:0 8px 0 #3a0720}
-  .modes h2{margin:0 0 4px}
-  .super #board{width:432px}
-  #game:not([hidden]){grid-template-columns:minmax(0,1fr);padding-inline:16px;gap:20px}
-  .table,.super .table{max-width:none}
-  aside{max-height:none}
-  #status{min-height:0}
-  .log{max-height:340px}
+/* Телефон: усе на одному екрані, сторінка не гортається */
+@media(max-width:640px),(max-height:500px){
+  html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+  body{position:fixed;inset:0;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  main{height:100%}
+
+  #game:not([hidden]),.super #game:not([hidden]){grid-template:minmax(0,1fr) auto/minmax(0,1fr);gap:4px;padding:6px 8px 20px}
+  /* Дошка займає всю ширину або стільки висоти, скільки лишили кнопки */
+  .table,.super .table{container-type:size;max-width:none;min-width:0;margin:0;display:flex;flex-direction:column;justify-content:center;align-items:center}
+  .player{width:100%;height:36px;flex:none}
+  .player time{font-size:17px;padding:6px 10px}
+  #bottom{margin-top:8px}
+  .frame{width:min(100cqw,100cqh - 88px);flex:none;border-width:4px;border-radius:8px;box-shadow:0 6px 0 #3a0720}
+  #board{touch-action:none}
+  #promo{padding:0 4%;gap:6px}
+
+  aside,.super aside{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:0;max-height:none}
+  aside h1,aside h2{display:none}
+  aside .row,.log,.nav{display:contents}
+  #status,.super #status{grid-column:1/-1;min-height:38px;font-size:15px;line-height:1.25;display:flex;align-items:center}
+  #moves{grid-column:1/4;order:1;display:flex;gap:4px;height:42px;padding:4px;overflow:auto hidden;touch-action:pan-x;overscroll-behavior:contain;scrollbar-width:none}
+  #moves li{display:flex;flex:none}
+  #moves li span{padding-left:6px;font-size:14px}
+  #moves button{padding:4px 6px}
+  #copy{order:1}
+  aside button{order:2;font-size:14px;padding:4px;min-height:42px}
+  .nav button{order:3;width:auto;font-size:24px}
+
+  #menu:not([hidden]){display:flex;flex-direction:column;justify-content:center;padding:12px 16px 24px;gap:clamp(14px,4vh,32px)}
+  #menu h1{font-size:34px;margin:0}
+  .modes{grid-template-columns:1fr;gap:clamp(20px,5vh,40px)}
+  .modes section{display:grid;grid-template:auto auto auto 1fr/min(42%,24vh) 1fr;column-gap:16px;align-items:start}
+  .modes .pic{grid-row:1/5;border-width:4px;box-shadow:0 8px 0 #3a0720}
+  .modes h2{font-size:20px;margin:0 0 4px}
+  .modes p{font-size:15px;line-height:1.35;margin:0 0 10px}
+  .acts{gap:6px}
+  .acts button{min-width:0;flex:1 1 auto;font-size:15px;padding:8px 10px}
+
+  dialog{padding:16px;max-height:calc(100% - 12px);width:min(440px,calc(100vw - 16px));overscroll-behavior:contain}
+  dialog h2{font-size:20px;margin-bottom:10px}
+  dialog p{font-size:13px;line-height:1.35;margin-bottom:10px}
+  fieldset{margin-bottom:10px}
+  legend{font-size:14px;margin-bottom:4px}
+  .pick span{min-height:40px;font-size:14px}
+  #newPieces{gap:10px;margin-bottom:8px}
+  figure{font-size:13px}
+}
+@media(max-width:640px) and (max-height:660px){
+  .modes p,#rules p{display:none}
+  .modes h2{margin-bottom:10px}
+}
+/* Телефон боком: дошка ліворуч, кнопки праворуч */
+@media(max-height:500px) and (min-width:560px){
+  #game:not([hidden]),.super #game:not([hidden]){grid-template:minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr);gap:16px;padding-bottom:12px}
+  aside,.super aside{align-content:center}
+  .modes{grid-template-columns:1fr 1fr}
+}
+/* Короткий екран: місце віддаємо дошці, ходи гортаються стрілками */
+@media(max-width:559px) and (max-height:600px){
+  .player{height:28px}
+  #bottom{margin-top:6px}
+  .frame{width:min(100cqw,100cqh - 70px)}
+  #moves,#copy{display:none}
+}
+@media(max-width:350px){
+  aside button{font-size:12.5px;padding:4px 2px}
 }
