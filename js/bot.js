@@ -1,18 +1,24 @@
 // Бот: альфа-бета пошук з ітеративним поглибленням.
 // Рівні налаштовуються тут: depth = глибина, ms = ліміт часу, noise = випадковість у сотих пішака.
 function createBot(engine) {
-  const { from, to, promo, uci } = engine;
-  const LEVELS = {
+  const { from, to, promo, uci, N, W, S, OFF, FILE, SH, QUIET } = engine;
+  const big = N > 8;
+  const LEVELS = big ? {
+    1: { depth: 1, ms: 400, noise: 140 },
+    2: { depth: 3, ms: 1200, noise: 30 },
+    3: { depth: 30, ms: 2500, noise: 0 },
+  } : {
     1: { depth: 1, ms: 300, noise: 140 },
     2: { depth: 3, ms: 900, noise: 30 },
     3: { depth: 30, ms: 1500, noise: 0 },
   };
-  const VALUE = [0, 100, 320, 335, 500, 950, 0];
+  // На великій дошці кінь повільний, а далекобійні фігури сильніші
+  const VALUE = big ? [0, 100, 270, 390, 600, 1150, 0] : [0, 100, 320, 335, 500, 950, 0];
   const MATE = 30000, INF = 32000;
   const STOP = { stop: true };
 
   // Бонуси за клітинку, з погляду білих, верхній рядок = 8-ма горизонталь
-  const T = [
+  const SMALL = [
     null,
     [0,0,0,0,0,0,0,0, 50,50,50,50,50,50,50,50, 10,10,20,30,30,20,10,10, 5,5,10,25,25,10,5,5, 0,0,0,20,20,0,0,0, 5,-5,-10,0,0,-10,-5,5, 5,10,10,-20,-20,10,10,5, 0,0,0,0,0,0,0,0],
     [-50,-40,-30,-30,-30,-30,-40,-50, -40,-20,0,0,0,0,-20,-40, -30,0,10,15,15,10,0,-30, -30,5,15,20,20,15,5,-30, -30,0,15,20,20,15,0,-30, -30,5,10,15,15,10,5,-30, -40,-20,0,5,5,0,-20,-40, -50,-40,-30,-30,-30,-30,-40,-50],
@@ -21,44 +27,59 @@ function createBot(engine) {
     [-20,-10,-10,-5,-5,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,5,5,5,0,-10, -5,0,5,5,5,5,0,-5, 0,0,5,5,5,5,0,-5, -10,5,5,5,5,5,0,-10, -10,0,5,0,0,0,0,-10, -20,-10,-10,-5,-5,-10,-10,-20],
     [-30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -20,-30,-30,-40,-40,-30,-30,-20, -10,-20,-20,-20,-20,-20,-20,-10, 20,20,0,0,0,0,20,20, 20,30,10,0,0,10,30,20],
   ];
-  const center = s => Math.abs((s & 7) * 2 - 7) + Math.abs((s >> 4) * 2 - 7);
+  // Для 16x16 таблиці рахуються за формулою: rank від свого краю, mid = близькість до центру 0..1
+  const FORMULA = [
+    null,
+    (rank, mid) => (rank > 1 ? (rank - 1) * (2 + 5 * mid) : 0),
+    (rank, mid) => 45 * mid + 45 * (1 - Math.abs(2 * rank - N) / N) - 40,
+    (rank, mid) => 15 * mid + (rank ? 18 : 0),
+    (rank, mid) => 8 * mid + (rank === N - 2 ? 15 : 0),
+    (rank, mid) => 8 * mid + (rank ? 6 : 0),
+    (rank, mid) => -25 * Math.min(rank, 4) - 10 * mid,
+  ];
+  const T = big
+    ? FORMULA.map(f => f && Array.from({ length: N * N }, (_, i) => Math.round(f(N - 1 - Math.floor(i / N), 1 - Math.abs(2 * (i % N) - N + 1) / (N - 1)))))
+    : SMALL;
+  const center = s => (Math.abs((s & FILE) * 2 - N + 1) + Math.abs((s >> SH) * 2 - N + 1)) * 8 / N;
+  const PASS = 3 * (6 / (N - 2)) ** 2, ENDGAME = big ? 2400 : 1400;
 
   function evaluate(pos) {
     const b = pos.b;
     let score = 0, force = [0, 0];
-    const bishops = [0, 0], pawns = [new Int8Array(8), new Int8Array(8)];
-    const far = [new Int8Array(8).fill(-1), new Int8Array(8).fill(-1)]; // найдальший пішак на вертикалі
-    for (let s = 0; s < 120; s++) {
-      if (s & 0x88) { s += 7; continue; }
+    const bishops = [0, 0], pawns = [new Int8Array(N), new Int8Array(N)];
+    const far = [new Int8Array(N).fill(-1), new Int8Array(N).fill(-1)]; // найдальший пішак на вертикалі
+    for (let s = 0; s < S; s++) {
+      if (s & OFF) { s += N - 1; continue; }
       const p = b[s];
       if (!p) continue;
-      const side = p > 0 ? 1 : -1, c = p > 0 ? 0 : 1, k = p * side, file = s & 7;
+      const side = p > 0 ? 1 : -1, c = p > 0 ? 0 : 1, k = p * side, file = s & FILE;
       if (k === 6) continue;
-      const row = p > 0 ? 7 - (s >> 4) : s >> 4;
-      score += side * (VALUE[k] + T[k][row * 8 + file]);
-      if (k === 1) { pawns[c][file]++; far[c][file] = Math.max(far[c][file], 7 - row); }
+      const row = p > 0 ? N - 1 - (s >> SH) : s >> SH;
+      score += side * (VALUE[k] + T[k][row * N + file]);
+      if (k === 1) { pawns[c][file]++; far[c][file] = Math.max(far[c][file], N - 1 - row); }
       else force[c] += VALUE[k];
       if (k === 3) bishops[c]++;
     }
     for (let c = 0; c < 2; c++) {
       const side = c ? -1 : 1, e = 1 - c;
       if (bishops[c] > 1) score += side * 30;
-      for (let f = 0; f < 8; f++) {
+      for (let f = 0; f < N; f++) {
         if (!pawns[c][f]) continue;
         if (pawns[c][f] > 1) score -= side * 15 * (pawns[c][f] - 1);
-        if (!(f && pawns[c][f - 1]) && !(f < 7 && pawns[c][f + 1])) score -= side * 12;
+        if (!(f && pawns[c][f - 1]) && !(f < N - 1 && pawns[c][f + 1])) score -= side * 12;
         // Прохідний: попереду на трьох вертикалях немає чужих пішаків
         let passed = true;
-        for (let g = Math.max(0, f - 1); g <= Math.min(7, f + 1); g++) {
-          for (let r = far[c][f] + 1; r < 7; r++) {
-            if (b[(c ? 7 - r : r) * 16 + g] === -side) passed = false;
+        for (let g = Math.max(0, f - 1); g <= Math.min(N - 1, f + 1); g++) {
+          if (!pawns[e][g]) continue;
+          for (let r = far[c][f] + 1; r < N - 1; r++) {
+            if (b[(c ? N - 1 - r : r) * W + g] === -side) passed = false;
           }
         }
-        if (passed) score += side * far[c][f] * far[c][f] * 3;
+        if (passed) score += side * far[c][f] * far[c][f] * PASS;
       }
       const king = pos.kings[c];
-      if (force[e] > 1400) {
-        score += side * T[6][(c ? king >> 4 : 7 - (king >> 4)) * 8 + (king & 7)];
+      if (force[e] > ENDGAME) {
+        score += side * T[6][(c ? king >> SH : N - 1 - (king >> SH)) * N + (king & FILE)];
       } else {
         score -= side * center(king) * 3;
       }
@@ -67,15 +88,15 @@ function createBot(engine) {
     if (Math.min(...force) === 0 && Math.max(...force) >= 500) {
       const side = force[0] > force[1] ? 1 : -1;
       const [w, l] = side > 0 ? pos.kings : [pos.kings[1], pos.kings[0]];
-      const dist = Math.max(Math.abs((w & 7) - (l & 7)), Math.abs((w >> 4) - (l >> 4)));
+      const dist = Math.max(Math.abs((w & FILE) - (l & FILE)), Math.abs((w >> SH) - (l >> SH)));
       score += side * (center(l) * 8 - dist * 6);
     }
-    return score * pos.turn + 8;
+    return Math.round(score) * pos.turn + 8;
   }
 
   function search(pos, { depth: maxDepth, ms, noise }) {
     const end = Date.now() + ms, base = pos.stack.length;
-    const tt = new Map(), history = new Int32Array(128 * 128);
+    const tt = new Map(), history = new Int32Array(S * S);
     const killers = Array.from({ length: 128 }, () => [0, 0]);
     let nodes = 0;
     const tick = () => { if (!(++nodes & 511) && Date.now() > end) throw STOP; };
@@ -88,7 +109,7 @@ function createBot(engine) {
         if (v || promo(m)) return 1e8 + (VALUE[v] + VALUE[promo(m)]) * 10 - Math.abs(b[from(m)]);
         if (m === k[0]) return 9e7;
         if (m === k[1]) return 8e7;
-        return history[from(m) * 128 + to(m)];
+        return history[from(m) * S + to(m)];
       };
       return moves.map(m => [rank(m), m]).sort((x, y) => y[0] - x[0]).map(x => x[1]);
     };
@@ -113,9 +134,9 @@ function createBot(engine) {
 
     const walk = (depth, alpha, beta, ply, canNull) => {
       tick();
-      if (pos.half >= 100 || pos.repeats() > 1 || pos.deadDraw()) {
-        // Мат на сотому півході важливіший за правило 50 ходів
-        if (!(pos.half >= 100 && pos.inCheck() && !pos.legal().length)) return 0;
+      if (pos.half >= QUIET || pos.repeats() > 1 || pos.deadDraw()) {
+        // Мат на останньому півході важливіший за нічию без взяттів
+        if (!(pos.half >= QUIET && pos.inCheck() && !pos.legal().length)) return 0;
       }
       const check = pos.inCheck();
       if (check) depth++;
@@ -127,7 +148,7 @@ function createBot(engine) {
       }
       if (canNull && !check && depth > 2 && beta < MATE - 200) {
         let heavy = false;
-        for (let s = 0; s < 120 && !heavy; s++) if (!(s & 0x88) && pos.b[s] * pos.turn > 1 && pos.b[s] * pos.turn < 6) heavy = true;
+        for (let s = 0; s < S && !heavy; s++) if (!(s & OFF) && pos.b[s] * pos.turn > 1 && pos.b[s] * pos.turn < 6) heavy = true;
         if (heavy) {
           pos.makeNull();
           const v = -walk(depth - 3, -beta, -beta + 1, ply + 1, false);
@@ -154,7 +175,7 @@ function createBot(engine) {
         if (alpha >= beta) {
           if (calm) {
             if (killers[ply][0] !== m) killers[ply] = [m, killers[ply][0]];
-            history[from(m) * 128 + to(m)] += depth * depth;
+            history[from(m) * S + to(m)] += depth * depth;
           }
           break;
         }

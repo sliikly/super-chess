@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Super Chess</title>
-<meta name="claude:search" content="A playable classic chess game in Ukrainian. Play against a bot with three levels or with a friend on the same screen, with optional clocks, undo, hints and a move list. Raspberry background, cream and coral board, hand-drawn ivory and plum pieces. Also: chess, шахи, шахмати, board game.">
+<meta name="claude:search" content="A playable chess game in Ukrainian with a start menu of two modes: classic 8x8 chess and a super game on a 16x16 board with 32 pieces a side. Play a bot with three levels or a friend on the same screen, with clocks, undo, hints and a move list. Raspberry background, cream and coral board. Also: chess, шахи, шахмати, large board chess variant.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;700&family=Unbounded:wght@700&display=swap">
@@ -18,20 +18,47 @@
 </svg>
 <svg class="giant" viewBox="0 0 48 48" aria-hidden="true"><use href="#p2"/></svg>
 
-<main>
+<main id="menu">
+  <h1>Super Chess</h1>
+  <div class="modes">
+    <section>
+      <div class="pic" id="pic-classic"></div>
+      <h2>Звичайна гра</h2>
+      <p>Класичні шахи на дошці 8×8.</p>
+      <div class="acts">
+        <button class="main" data-play="classic" aria-label="Грати у звичайну гру">Грати</button>
+        <button data-resume="classic" id="resume-classic" hidden>Продовжити</button>
+      </div>
+    </section>
+    <section>
+      <div class="pic" id="pic-super"></div>
+      <h2>Супер гра</h2>
+      <p>Дошка 16×16, по 32 фігури в кожного.</p>
+      <div class="acts">
+        <button class="main" data-play="super" aria-label="Грати в супер гру">Грати</button>
+        <button data-resume="super" id="resume-super" hidden>Продовжити</button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<main id="game" hidden>
   <section class="table" aria-label="Шахівниця">
     <div class="player" id="top"></div>
     <div class="frame">
-      <div id="board" role="group" aria-label="Дошка, керування стрілками та Enter"></div>
+      <div id="scroll"><div id="board" role="group" aria-label="Дошка, керування стрілками та Enter"></div></div>
       <div id="promo" role="group" aria-label="Оберіть фігуру для перетворення" hidden></div>
     </div>
     <div class="player" id="bottom"></div>
   </section>
 
   <aside>
-    <h1>Super Chess</h1>
+    <h1 id="kind"></h1>
     <p id="status" role="status"></p>
-    <button id="new" class="main">Нова гра</button>
+    <div class="row">
+      <button id="new" class="main">Нова гра</button>
+      <button id="toMenu">Меню</button>
+    </div>
     <div class="row">
       <button id="undo">Назад</button>
       <button id="hint">Підказка</button>
@@ -53,10 +80,11 @@
 <dialog id="setup" aria-labelledby="setupTitle">
   <form method="dialog" id="form">
     <h2 id="setupTitle">Нова гра</h2>
+    <p id="rules" hidden>Фігури ходять як у звичайних шахах, але пішак першим ходом може пройти до 4 клітинок.</p>
     <fieldset><legend>Суперник</legend><div class="pick" data-name="mode" data-options="bot:Бот,duo:Удвох"></div></fieldset>
     <fieldset class="botOnly"><legend>Рівень бота</legend><div class="pick" data-name="level" data-options="1:Легкий,2:Середній,3:Складний"></div></fieldset>
     <fieldset class="botOnly"><legend>Ваш колір</legend><div class="pick" data-name="side" data-options="w:Білі,b:Чорні,r:Навмання"></div></fieldset>
-    <fieldset><legend>Хвилин кожному</legend><div class="pick" data-name="time" data-options="0:Без часу,5:5,10:10,15:15"></div></fieldset>
+    <fieldset><legend>Хвилин кожному</legend><div class="pick" data-name="time" data-options=""></div></fieldset>
     <div class="row">
       <button type="button" id="cancel">Скасувати</button>
       <button type="submit" class="main">Почати</button>

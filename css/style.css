@@ -5,11 +5,22 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Onest,system-u
 .defs{position:absolute;width:0;height:0}
 .giant{position:absolute;right:0;bottom:0;width:min(760px,80vw);max-height:100%;--f:#5b0d2f;--s:#5b0d2f;--d:#520b2a;--l:#6d1238;z-index:-1}
 body{isolation:isolate}
-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,320px);gap:clamp(18px,3vw,44px);max-width:1160px;margin:auto;padding:16px clamp(16px,3vw,40px);justify-content:center}
+main[hidden]{display:none}
+#game:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,320px);gap:clamp(18px,3vw,44px);max-width:1160px;margin:auto;padding:16px clamp(16px,3vw,40px);justify-content:center}
 .table{width:100%;max-width:calc(100dvh - 162px);min-width:min(100%,300px);margin-left:auto}
 h1,h2{font-family:Unbounded,Onest,sans-serif;line-height:1.05;margin:0}
 h1{font-size:clamp(26px,3.2vw,40px)}
 h2{font-size:17px}
+
+#menu{max-width:1040px;margin:auto;padding:clamp(20px,4vw,44px) clamp(16px,3vw,40px)}
+#menu h1{font-size:clamp(32px,5vw,52px);margin-bottom:clamp(18px,3vw,32px)}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:clamp(18px,3vw,40px)}
+.modes h2{font-size:clamp(20px,2.6vw,28px);margin:30px 0 6px}
+.modes p{margin:0 0 16px;font-size:17px}
+.pic{border:8px solid var(--deep);border-radius:12px;background:var(--deep);box-shadow:0 14px 0 #3a0720;max-width:min(100%,58dvh)}
+.pic svg{display:block;width:100%;border-radius:5px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.acts button{min-width:130px}
 
 .player{display:flex;align-items:center;gap:10px;height:52px}
 #bottom{margin-top:14px}
@@ -22,7 +33,7 @@ h2{font-size:17px}
 .player.on time{background:var(--sky);color:var(--plum)}
 
 .frame{position:relative;border:8px solid var(--deep);border-radius:12px;background:var(--deep);box-shadow:0 14px 0 #3a0720}
-#board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));border-radius:5px;overflow:hidden;user-select:none;-webkit-user-select:none}
+#board{display:grid;grid-template-columns:repeat(var(--n,8),minmax(0,1fr));border-radius:5px;overflow:hidden;user-select:none;-webkit-user-select:none}
 .sq{position:relative;aspect-ratio:1;border:0;padding:0;margin:0;border-radius:0;min-height:0;background:var(--light);color:#8d2f35;cursor:default;-webkit-tap-highlight-color:transparent}
 .sq.dk{background:var(--dark);color:#fff}
 .sq.mine{cursor:grab;touch-action:none}
@@ -44,6 +55,7 @@ h2{font-size:17px}
 .ghost{position:fixed;z-index:20;margin:0;filter:none}
 .lift .piece{opacity:.3}
 
+#scroll{position:relative;overflow-x:auto;border-radius:5px}
 #promo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;background:#2b0a22b3;z-index:5}
 #promo[hidden]{display:none}
 #promo button{width:20%;aspect-ratio:1;padding:4px;background:var(--light)}
@@ -69,6 +81,7 @@ button:disabled{opacity:.45;cursor:default}
 dialog{width:min(440px,calc(100vw - 32px));border:0;border-radius:16px;padding:24px;background:var(--light);color:var(--plum)}
 dialog::backdrop{background:#2b0a22b3}
 dialog h2{font-size:24px;margin-bottom:16px}
+dialog p{margin:0 0 16px}
 fieldset{border:0;padding:0;margin:0 0 16px}
 legend{font-weight:600;margin-bottom:6px;padding:0}
 .pick{display:flex;gap:6px}
@@ -80,9 +93,28 @@ legend{font-weight:600;margin-bottom:6px;padding:0}
 dialog .row button:not(.main){background:#efc6b8;color:var(--plum)}
 form:has([value=duo]:checked) .botOnly{display:none}
 
+/* 256 клітинок: дрібніші позначки, а в неширокому вікні дошка займає всю ширину */
+.super .sq i{font-size:clamp(8px,.8vw,10px)}
+.super .sq .r{left:2px;top:2px}.super .sq .f{right:2px;bottom:2px}
+.super .sq.go.hit::after{border-width:3px}
+.super .sq.tip::before{box-shadow:inset 0 0 0 3px #0f8fb0}
+.super .took .piece{width:18px;height:18px;margin-right:-10px}
+@media(max-width:940px){
+  .super #game:not([hidden]){grid-template-columns:minmax(0,1fr)}
+  .super .table{max-width:max(560px,calc(100dvh - 162px));margin:auto}
+  .super aside{max-height:none}
+  .super #status{min-height:0}
+  .super .log{max-height:340px}
+}
+
 @media(max-width:640px){
-  main{grid-template-columns:minmax(0,1fr);padding-inline:16px;gap:20px}
-  .table{max-width:none}
+  .modes{grid-template-columns:1fr}
+  .modes section{display:grid;grid-template-columns:120px 1fr;column-gap:18px;align-items:start}
+  .modes .pic{grid-row:1/4;border-width:4px;box-shadow:0 8px 0 #3a0720}
+  .modes h2{margin:0 0 4px}
+  .super #board{width:576px}
+  #game:not([hidden]){grid-template-columns:minmax(0,1fr);padding-inline:16px;gap:20px}
+  .table,.super .table{max-width:none}
   aside{max-height:none}
   #status{min-height:0}
   .log{max-height:340px}
