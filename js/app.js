@@ -83,6 +83,17 @@
   const canMove = () => playing && !game.over && view === null && !pending && !botTurn();
   const targets = s => (s < 0 ? [] : pos.legal().filter(m => from(m) === s));
 
+  // Фігура суперника: у грі з ботом це завжди фігура бота, удвох це той, хто зараз не ходить
+  const isFoe = s => s >= 0 && pos.b[s] * (game.mode === 'bot' ? mySide() : pos.turn) < 0;
+  // Куди суперник міг би піти, якби ходив просто зараз
+  const foeTargets = s => {
+    if (pos.b[s] * pos.turn > 0) return targets(s);
+    pos.makeNull();
+    const out = targets(s);
+    pos.unmake();
+    return out;
+  };
+
   const commit = (m, slide = true) => {
     spend();
     if (game.over) return;
@@ -121,9 +132,11 @@
 
   const press = s => {
     if (view !== null) { view = null; render(); return; }
-    if (!canMove()) return;
-    if (selected >= 0 && selected !== s && tryMove(selected, s)) return;
-    selected = selected === s || pos.b[s] * pos.turn <= 0 ? -1 : s;
+    if (!playing || game.over || pending) return;
+    const free = canMove();
+    if (free && selected >= 0 && selected !== s && tryMove(selected, s)) return;
+    const mine = free && pos.b[s] * pos.turn > 0;
+    selected = selected !== s && (mine || isFoe(s)) ? s : -1;
     render();
   };
 
@@ -195,6 +208,10 @@
       return `Перемогли ${winner > 0 ? 'білі' : 'чорні'}: ${why}!`;
     }
     const check = pos.inCheck() ? 'Шах! ' : '';
+    if (isFoe(selected)) {
+      const who = `${PIECES[Math.abs(pos.b[selected])].title} ${engine.name(selected)}`;
+      return check + (foeTargets(selected).length ? `Ходи суперника: ${who}.` : `Суперник: ${who} зараз не має ходів.`);
+    }
     if (botTurn()) return check + 'Бот думає…';
     if (busy) return 'Шукаю підказку…';
     if (tip) return `Підказка: ${engine.name(from(tip))} – ${engine.name(to(tip))}.`;
@@ -228,7 +245,8 @@
     const ply = live ? game.moves.length : view;
     const lastMove = ply ? game.moves[ply - 1] : null;
     const marks = lastMove ? lastMove.match(/[a-l]\d+/g).map(square) : [];
-    const goals = new Set(live ? targets(selected).map(to) : []);
+    const foe = live && isFoe(selected);
+    const goals = new Set(live ? (foe ? foeTargets : targets)(selected).map(to) : []);
     const inCheck = p.inCheck() ? p.kings[p.turn > 0 ? 0 : 1] : -1;
     const focused = board.contains(document.activeElement);
     document.body.classList.toggle('super', game.variant === 'super');
@@ -238,12 +256,13 @@
       const v = p.b[s], c = ['sq'];
       if (!((s + (s >> SH)) & 1)) c.push('dk');
       if (marks.includes(s)) c.push('last');
-      if (s === selected) c.push('sel');
+      if (s === selected) c.push('sel', ...(foe ? ['foe'] : []));
       if (s === inCheck) c.push('check');
       if (live && tip && (s === from(tip) || s === to(tip))) c.push('tip');
       if (free && v * p.turn > 0) c.push('mine');
-      if (goals.has(s)) c.push('go', ...(v ? ['hit'] : []));
-      const label = name(s) + (v ? `, ${v > 0 ? 'білі' : 'чорні'}: ${PIECES[Math.abs(v)].title}` : '') + (goals.has(s) ? ', можна піти' : '');
+      if (live && !game.over && isFoe(s)) c.push('look');
+      if (goals.has(s)) c.push('go', ...(v ? ['hit'] : []), ...(foe ? ['foe'] : []));
+      const label = name(s) + (v ? `, ${v > 0 ? 'білі' : 'чорні'}: ${PIECES[Math.abs(v)].title}` : '') + (goals.has(s) ? (foe ? ', сюди може піти суперник' : ', можна піти') : '');
       return `<button type="button" class="${c.join(' ')}" data-s="${s}" aria-label="${label}" tabindex="${s === cursor ? 0 : -1}">${i % N ? '' : `<i class="r">${(s >> SH) + 1}</i>`}${i < N * (N - 1) ? '' : `<i class="f">${name(s)[0]}</i>`}${v ? pieceSvg(v) : ''}</button>`;
     }).join('');
     if (focused) cell(cursor)?.focus();

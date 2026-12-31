@@ -41,9 +41,13 @@ h2{font-size:17px}
 .sq.sel::before{background:#5fd8eecc}
 .sq.tip::before{background:none;box-shadow:inset 0 0 0 5px #0f8fb0}
 .sq.check::before{content:"";position:absolute;inset:0;background:radial-gradient(#fff 20%,#e3003c 75%)}
-.sq.go{cursor:pointer}
+.sq.go,.sq.look{cursor:pointer}
 .sq.go::after{content:"";position:absolute;inset:35%;border-radius:50%;background:#2b0a2299}
 .sq.go.hit::after{inset:4%;background:none;border:5px solid #2b0a2299}
+/* Ходи суперника золоті, щоб не плутати зі своїми */
+.sq.sel.foe::before{background:#ffc53dcc}
+.sq.go.foe::after{inset:33%;background:#ffc53d;border:2px solid var(--plum)}
+.sq.go.hit.foe::after{inset:6%;background:none;border:4px solid #ffc53d;box-shadow:0 0 0 2px var(--plum),inset 0 0 0 2px var(--plum)}
 .sq:focus-visible{outline:4px solid var(--plum);outline-offset:-4px;z-index:2}
 .sq i{position:absolute;font:700 clamp(9px,1.3vw,13px)/1 Onest,sans-serif;pointer-events:none}
 .sq .r{left:4px;top:4px}.sq .f{right:4px;bottom:4px}
@@ -100,7 +104,7 @@ form:has([value=duo]:checked) .botOnly{display:none}
 /* 144 клітинки: дрібніші позначки, а в неширокому вікні дошка займає всю ширину */
 .super .sq i{font-size:clamp(8px,.8vw,10px)}
 .super .sq .r{left:2px;top:2px}.super .sq .f{right:2px;bottom:2px}
-.super .sq.go.hit::after{border-width:3px}
+.super .sq.go.hit::after,.super .sq.go.hit.foe::after{border-width:3px}
 .super .sq.tip::before{box-shadow:inset 0 0 0 3px #0f8fb0}
 .super .took .piece{width:18px;height:18px;margin-right:-10px}
 @media(max-width:940px){
